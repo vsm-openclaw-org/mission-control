@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mission Control — Vikram Singh</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050508;
+  --card:rgba(255,255,255,0.03);
+  --border:rgba(255,255,255,0.06);
+  --muted:rgba(255,255,255,0.6);
+  --glass:rgba(255,255,255,0.04);
+  --radius:12px;
+  --pad:1rem;
+  --maxw:1400px;
+  --trans:200ms;
+  --accent:#7c3aed;
+  --glass-blur:16px;
+  --card-gap:1rem;
+}
+*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+html,body{height:100%;background:var(--bg);color:#fff;margin:0}
+.container{max-width:var(--maxw);margin:1.5rem auto;padding:2rem;}
+.header{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,rgba(5,5,8,0.6),rgba(5,5,8,0.3));backdrop-filter:blur(6px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;padding:1rem;border-radius:12px}
+.brand{font-weight:700;letter-spacing:0.2px}
+.tabs{display:flex;gap:0.5rem;margin:0 auto}
+.tab{padding:.6rem 1rem;border-radius:999px;cursor:pointer;color:var(--muted);transition:all var(--trans)}
+.tab.active{background:var(--glass);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,0.3)}
+.search{display:flex;align-items:center;gap:.5rem}
+.search input{background:transparent;border:1px solid var(--border);padding:.5rem .75rem;border-radius:999px;color:#fff;outline:none;min-width:180px;transition:all var(--trans)}
+.status-dot{width:12px;height:12px;border-radius:50%;background:green;box-shadow:0 0 8px green;margin-left:.5rem;animation:blink 2s infinite}
+@keyframes blink{0%,70%{opacity:1}80%,100%{opacity:.3}}
+.main{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:1rem}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.card{background:var(--card);border:1px solid var(--border);padding:1rem;border-radius:12px;backdrop-filter:blur(var(--glass-blur));transition:transform var(--trans),box-shadow var(--trans);overflow:hidden}
+.card:hover{transform:translateY(-6px)}
+.accent-top{height:6px;border-top-left-radius:12px;border-top-right-radius:12px;margin: -1rem -1rem 0;background:linear-gradient(90deg,var(--accent),#9b6df7)}
+.h-stack{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.muted{color:var(--muted);font-size:.9rem}
+.priorities-list{display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem}
+.priority{display:flex;align-items:center;gap:.5rem;padding:.5rem;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02)}
+.small-btn{background:transparent;border:1px solid var(--border);padding:.25rem .5rem;border-radius:8px;color:var(--muted);cursor:pointer}
+.activity{max-height:200px;overflow:auto;padding-right:.5rem}
+.projects-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.kanban-col{min-height:220px}
+.task{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:.75rem;border-radius:10px;margin-bottom:.6rem;border:1px solid rgba(255,255,255,0.02)}
+.badge{padding:.15rem .5rem;border-radius:6px;font-weight:600;font-size:.8rem}
+.badge.high{background:#ff6b6b;color:#111}
+.badge.medium{background:#f6c85f;color:#111}
+.badge.low{background:#7dd3fc;color:#061826}
+.controls{display:flex;gap:.5rem;align-items:center}
+.timeline{display:flex;flex-direction:column;gap:.75rem}
+.phase{padding:.8rem;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:linear-gradient(180deg,transparent,rgba(255,255,255,0.01))}
+.phase.current{box-shadow:0 0 18px rgba(124,58,237,0.2);border-color:rgba(124,58,237,0.35)}
+.notes textarea{width:100%;min-height:220px;background:transparent;border:1px solid var(--border);padding:1rem;border-radius:10px;color:#fff;resize:vertical}
+.footer-meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.9rem;margin-top:.5rem}
+@media(max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr)}.projects-wrap{grid-template-columns:1fr}.container{padding:1rem}}
+/* small helpers */
+.kv{font-size:1.5rem;font-weight:700}
+.small{font-size:.85rem;color:var(--muted)}
+.icon-btn{background:transparent;border:none;color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="container" id="app-root">
+  <header class="header" role="banner">
+    <div class="brand">Mission Control</div>
+    <nav class="tabs" role="tablist" aria-label="Main Tabs">
+      <div class="tab active" data-tab="dashboard">Dashboard</div>
+      <div class="tab" data-tab="projects">Projects</div>
+      <div class="tab" data-tab="timeline">Timeline</div>
+      <div class="tab" data-tab="notes">Notes</div>
+    </nav>
+    <div class="search" style="margin-left:auto">
+      <input id="search" placeholder="Search..." aria-label="Search" />
+      <div class="status-dot" id="statusDot" title="All systems nominal"></div>
+    </div>
+  </header>
+
+  <main id="main" class="main" role="main">
+    <!-- Dashboard -->
+    <section id="dashboard" class="card" data-view>
+      <div class="h-stack">
+        <div>
+          <div id="greeting" style="font-weight:700;font-size:1.2rem">Hello</div>
+          <div class="muted" id="liveTime">—</div>
+        </div>
+        <div style="text-align:right">
+          <div class="small muted">Goal</div>
+          <div style="font-weight:700">Launch AI SaaS products</div>
+        </div>
+      </div>
+
+      <div style="height:1rem"></div>
+
+      <div class="grid-4" id="metricsGrid">
+        <div class="card">
+          <div class="accent-top" id="acc1"></div>
+          <div class="small muted">Goal progress</div>
+          <div class="kv" id="goalProgress">0%</div>
+          <div class="small muted">Trend: <span id="trendGoal">+3%</span></div>
+        </div>
+        <div class="card">
+          <div class="accent-top" id="acc2"></div>
+          <div class="small muted">Active projects</div>
+          <div class="kv" id="activeProjects">0</div>
+          <div class="small muted">Trend: <span id="trendProj">—</span></div>
+        </div>
+        <div class="card">
+          <div class="accent-top" id="acc3"></div>
+          <div class="small muted">Tasks today</div>
+          <div class="kv" id="tasksToday">0</div>
+          <div class="small muted">Trend: <span id="trendTasks">—</span></div>
+        </div>
+        <div class="card">
+          <div class="accent-top" id="acc4"></div>
+          <div class="small muted">Days to goal</div>
+          <div class="kv" id="daysRemaining">0</div>
+          <div class="small muted">Deadline: <span id="deadlineDisplay"></span></div>
+        </div>
+      </div>
+
+      <div style="height:1rem"></div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem">
+        <div class="card">
+          <div class="h-stack">
+            <div style="font-weight:700">Top Priorities</div>
+            <div class="controls">
+              <input id="newPriority" placeholder="Add priority..." style="background:transparent;border:1px solid var(--border);padding:.35rem .6rem;border-radius:8px;color:#fff" />
+              <button class="small-btn" id="addPriorityBtn">Add</button>
+            </div>
+          </div>
+          <div class="priorities-list" id="prioritiesList" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700">Activity Feed</div>
+          <div class="activity" id="activityFeed" role="log" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects -->
+    <section id="projects" class="card" data-view hidden>
+      <div class="h-stack">
+        <div style="font-weight:700">Projects — Kanban</div>
+        <div class="controls">
+          <input id="taskTitle" placeholder="Task title..." style="background:transparent;border:1px solid var(--border);padding:.35rem .6rem;border-radius:8px;color:#fff" />
+          <select id="taskPriority" style="background:transparent;border:1px solid var(--border);padding:.35rem;border-radius:8px;color:#fff">
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+          <button class="small-btn" id="addTaskBtn">Add Task</button>
+        </div>
+      </div>
+      <div style="height:1rem"></div>
+      <div class="projects-wrap">
+        <div class="card kanban-col">
+          <div style="font-weight:700;margin-bottom:.5rem">Backlog</div>
+          <div id="col-backlog"></div>
+        </div>
+        <div class="card kanban-col">
+          <div style="font-weight:700;margin-bottom:.5rem">In Progress</div>
+          <div id="col-inprogress"></div>
+        </div>
+        <div class="card kanban-col">
+          <div style="font-weight:700;margin-bottom:.5rem">Done</div>
+          <div id="col-done"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Timeline -->
+    <section id="timeline" class="card" data-view hidden>
+      <div style="font-weight:700">Roadmap</div>
+      <div class="timeline" id="timelinePhases"></div>
+    </section>
+
+    <!-- Notes -->
+    <section id="notes" class="card notes" data-view hidden>
+      <div style="font-weight:700">Notes</div>
+      <textarea id="notesArea" placeholder="Write notes..."></textarea>
+      <div class="footer-meta">
+        <div><span id="charCount">0</span> chars • Last saved: <span id="lastSaved">never</span></div>
+        <div class="small muted">Autosaves to localStorage</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ==========================
+ 1. CONFIG
+========================== */
+const CONFIG = {
+  name: "Vikram Singh",
+  role: "Founder — Integra",
+  mainGoal: "Launch AI SaaS products",
+  goalDeadline: "2026-12-31",
+  goalMetric: "Monthly Revenue $10k",
+  accentColor: "#7c3aed"
+};
+
+/* ==========================
+ 2. STATE
+========================== */
+let state = {
+  tasks: [], // {id,title,desc,priority,status,created}
+  priorities: [], // {id,text,done}
+  notes: "",
+  milestones: {}, // phaseId: {milestoneId:true}
+  activity: []
+};
+
+/* ==========================
+ 3. STORAGE FUNCTIONS
+========================== */
+const S_KEY = 'mission_control_state_v1';
+function loadState(){
+  try{
+    const raw = localStorage.getItem(S_KEY);
+    if(raw) state = JSON.parse(raw);
+  }catch(e){console.warn('load fail',e)}
+}
+function saveState(){
+  try{
+    localStorage.setItem(S_KEY, JSON.stringify(state));
+  }catch(e){console.warn('save fail',e)}
+}
+function pushActivity(text){
+  const t = {t:new Date().toISOString(), text};
+  state.activity.unshift(t);
+  state.activity = state.activity.slice(0,200);
+  saveState();
+  renderActivity();
+}
+
+/* ==========================
+ 4. RENDER FUNCTIONS
+========================== */
+function setAccent(){
+  document.documentElement.style.setProperty('--accent', CONFIG.accentColor);
+}
+function renderTime(){
+  const el = document.getElementById('liveTime');
+  const g = document.getElementById('greeting');
+  const d = new Date();
+  const hours = d.getHours();
+  let greet = 'Hello';
+  if(hours<12) greet='Good morning';
+  else if(hours<18) greet='Good afternoon';
+  else greet='Good evening';
+  g.textContent = `${greet}, ${CONFIG.name}`;
+  const opts = {weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'};
+  el.textContent = d.toLocaleString(undefined,opts);
+}
+function daysToGoal(){
+  const then = new Date(CONFIG.goalDeadline);
+  const diff = Math.ceil((then - new Date())/(1000*60*60*24));
+  return Math.max(0,diff);
+}
+function renderMetrics(){
+  document.getElementById('goalProgress').textContent = computeGoalProgress() + '%';
+  document.getElementById('activeProjects').textContent = countActiveProjects();
+  document.getElementById('tasksToday').textContent = countTasksToday();
+  document.getElementById('daysRemaining').textContent = daysToGoal();
+  document.getElementById('deadlineDisplay').textContent = CONFIG.goalDeadline;
+  for(let i=1;i<=4;i++){
+    document.getElementById('acc'+i).style.background = CONFIG.accentColor;
+  }
+}
+function computeGoalProgress(){
+  const done = state.tasks.filter(t=>t.status==='done').length;
+  const total = state.tasks.length || 1;
+  return Math.min(100, Math.round((done/total)*100));
+}
+function countActiveProjects(){ return 1; }
+function countTasksToday(){
+  const today = new Date().toISOString().slice(0,10);
+  return state.tasks.filter(t=>t.created && t.created.slice(0,10)===today).length;
+}
+function renderPriorities(){
+  const list = document.getElementById('prioritiesList');
+  list.innerHTML='';
+  state.priorities.forEach(p=>{
+    const div = document.createElement('div');
+    div.className='priority';
+    div.innerHTML = `<input type="checkbox" ${p.done?'checked':''} data-id="${p.id}" /> <div style="flex:1">${escapeHtml(p.text)}</div> <button class="small-btn" data-del="${p.id}">Delete</button>`;
+    list.appendChild(div);
+  });
+}
+function renderActivity(){
+  const feed = document.getElementById('activityFeed');
+  feed.innerHTML = state.activity.map(a=>`<div style="padding:.5rem;border-bottom:1px dashed rgba(255,255,255,0.02)"><div style="font-weight:600">${escapeHtml(a.text)}</div><div class="small muted">${new Date(a.t).toLocaleString()}</div></div>`).join('');
+}
+function renderTasks(){
+  const cols = {backlog:document.getElementById('col-backlog'), inprogress:document.getElementById('col-inprogress'), done:document.getElementById('col-done')};
+  for(const k in cols) cols[k].innerHTML='';
+  state.tasks.forEach(t=>{
+    const el = document.createElement('div'); el.className='task';
+    el.innerHTML = `<div style="display:flex;justify-content:space-between"><div style="font-weight:700">${escapeHtml(t.title)}</div><div class="small muted">${new Date(t.created).toLocaleDateString()}</div></div><div class="small muted">${escapeHtml(t.desc||'')}</div><div style="margin-top:.5rem;display:flex;gap:.5rem;align-items:center"><div class="badge ${t.priority==='high'?'high':t.priority==='medium'?'medium':'low'}">${t.priority}</div><select data-id="${t.id}" class="status-select" style="margin-left:auto;background:transparent;border:1px solid var(--border);color:#fff;padding:.25rem;border-radius:6px"><option value="backlog">Backlog</option><option value="inprogress">In Progress</option><option value="done">Done</option></select><button data-edit="${t.id}" class="icon-btn small muted">✎</button><button data-del="${t.id}" class="icon-btn small muted">🗑</button></div>`;
+    cols[t.status || 'backlog'].appendChild(el);
+    const sel = el.querySelector('.status-select'); sel.value = t.status || 'backlog';
+  });
+}
+function renderTimeline(){
+  const tpl = [
+    {id:'phase1',title:'Discovery',range:'2026-03-01 → 2026-03-07',desc:'Define MVP and spec',milestones:[{id:'m1',t:'Spec finalized'},{id:'m2',t:'Design concept'}]},
+    {id:'phase2',title:'Build',range:'2026-03-08 → 2026-03-15',desc:'Implement UI and storage',milestones:[{id:'m3',t:'Dashboard done'},{id:'m4',t:'Kanban done'}]},
+    {id:'phase3',title:'QA & Deploy',range:'2026-03-16 → 2026-03-20',desc:'Testing and vercel deploy',milestones:[{id:'m5',t:'QA sign-off'},{id:'m6',t:'Production'}]}
+  ];
+  const out = document.getElementById('timelinePhases');
+  out.innerHTML='';
+  tpl.forEach(ph=>{
+    const div = document.createElement('div'); div.className='phase';
+    let html = `<div style="display:flex;justify-content:space-between"><div style="font-weight:700">${escapeHtml(ph.title)}</div><div class="small muted">${ph.range}</div></div><div class="small muted">${escapeHtml(ph.desc)}</div><div style="margin-top:.5rem">`;
+    ph.milestones.forEach(m=>{
+      const done = state.milestones[m.id] ? 'checked' : '';
+      html += `<label style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" data-ms="${m.id}" ${done}/> ${escapeHtml(m.t)}</label>`;
+    });
+    html += `</div>`;
+    div.innerHTML = html;
+    out.appendChild(div);
+  });
+}
+
+/* ==========================
+ 5. EVENT LISTENERS
+========================== */
+function bindUI(){
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click',()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      const tab = t.getAttribute('data-tab');
+      document.querySelectorAll('[data-view]').forEach(v=>v.hidden = v.id !== tab);
+      pushActivity(`Switched to ${tab}`);
+    });
+  });
+  document.getElementById('addPriorityBtn').addEventListener('click',()=>{
+    const val = document.getElementById('newPriority').value.trim();
+    if(!val) return;
+    const p = {id:uid(),text:val,done:false};
+    state.priorities.unshift(p);
+    document.getElementById('newPriority').value='';
+    saveState(); renderPriorities(); pushActivity('Priority added: '+val);
+  });
+  document.getElementById('prioritiesList').addEventListener('click',e=>{
+    if(e.target.matches('[data-del]')){
+      const id = e.target.getAttribute('data-del');
+      state.priorities = state.priorities.filter(p=>p.id !== id);
+      saveState(); renderPriorities(); pushActivity('Priority deleted');
+    }else if(e.target.matches('input[type=checkbox]')){
+      const id = e.target.getAttribute('data-id');
+      const p = state.priorities.find(x=>x.id===id); if(p) p.done = e.target.checked;
+      saveState(); renderPriorities(); pushActivity('Priority toggled');
+    }
+  });
+  document.getElementById('addTaskBtn').addEventListener('click',()=>{
+    const title = document.getElementById('taskTitle').value.trim();
+    const pr = document.getElementById('taskPriority').value;
+    if(!title) return;
+    const t = {id:uid(),title,desc:'',priority:pr,status:'backlog',created:new Date().toISOString()};
+    state.tasks.unshift(t); saveState(); document.getElementById('taskTitle').value=''; renderTasks(); pushActivity('Task added: '+title); renderMetrics();
+  });
+  document.getElementById('col-backlog').addEventListener('click',taskClickHandler);
+  document.getElementById('col-inprogress').addEventListener('click',taskClickHandler);
+  document.getElementById('col-done').addEventListener('click',taskClickHandler);
+  function taskClickHandler(e){
+    if(e.target.matches('[data-del]')){
+      const id = e.target.getAttribute('data-del');
+      state.tasks = state.tasks.filter(t=>t.id!==id); saveState(); renderTasks(); pushActivity('Task deleted');
+      renderMetrics();
+    }else if(e.target.matches('[data-edit]')){
+      const id = e.target.getAttribute('data-edit'); const t = state.tasks.find(x=>x.id===id);
+      const newTitle = prompt('Edit title', t.title); if(newTitle!==null){ t.title=newTitle; saveState(); renderTasks(); pushActivity('Task edited'); renderMetrics();}
+    }else if(e.target.matches('.status-select')){
+      const id = e.target.getAttribute('data-id'); const val = e.target.value;
+      const t = state.tasks.find(x=>x.id===id); if(t){ t.status=val; saveState(); renderTasks(); pushActivity('Task moved to '+val); renderMetrics();}
+    }
+  }
+  document.getElementById('timelinePhases').addEventListener('change',e=>{
+    if(e.target.matches('[data-ms]')){
+      const id = e.target.getAttribute('data-ms'); state.milestones[id] = e.target.checked; saveState(); pushActivity('Milestone '+id+' set to '+e.target.checked);
+    }
+  });
+  const notes = document.getElementById('notesArea');
+  notes.addEventListener('input',()=>{
+    state.notes = notes.value; document.getElementById('charCount').textContent = state.notes.length; state._lastSavedSoon = true;
+    if(window._notesTimer) clearTimeout(window._notesTimer);
+    window._notesTimer = setTimeout(()=>{ saveState(); document.getElementById('lastSaved').textContent = new Date().toLocaleTimeString(); pushActivity('Notes saved'); },400);
+  });
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); document.getElementById('search').focus(); }
+  });
+  setInterval(()=>{ renderTime(); },1000);
+  setInterval(()=>{ renderMetrics(); },5000);
+}
+
+/* ==========================
+ 6. INIT FUNCTION
+========================== */
+function init(){
+  setAccent();
+  loadState();
+  state.tasks = state.tasks || [];
+  state.priorities = state.priorities || [];
+  state.activity = state.activity || [];
+  state.milestones = state.milestones || {};
+  renderTime();
+  renderMetrics();
+  renderPriorities();
+  renderActivity();
+  renderTasks();
+  renderTimeline();
+  document.getElementById('charCount').textContent = (state.notes||'').length;
+  document.getElementById('notesArea').value = state.notes || '';
+  document.getElementById('lastSaved').textContent = state._lastSaved ? new Date(state._lastSaved).toLocaleTimeString() : 'never';
+  bindUI();
+  pushActivity('Session started');
+}
+
+/* ==========================
+ Utilities & small helpers
+========================== */
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;' }[c])); }
+
+init();
+</script>
+</body>
+</html>
